@@ -2125,6 +2125,33 @@ async function prjAplicarLivros(){
     console.log("[Projetos] livros de 21/12:", resumo.join("; "));
   } catch(e){ prjLivAplicando = false; console.error("[Projetos] livros de 21/12 falhou:", e); }
 }
+/* Acerto dos cards de livros em 21/12/2026, depois do print do André. Roda uma vez, logado, depois de "2026-12-21-livros".
+   Só mexe nos campos listados e só em cards que já existem (achados pelo número do livro). */
+const PRJ_LV2_ID = "2026-12-21-livros2";
+const PRJ_LV2 = [
+  { n:1, d:{ status:"Em produção final" } },
+  { n:2, d:{ situacao:"espera", status:"Em produção final", pct:0.98, proximo:"Conferir na prova da gráfica se o fio do cabeçalho saiu preto e uniforme (no PDF ele está azul em 203 páginas); terminar a correção da prova e aprovar." } },
+  { n:6, d:{ situacao:"espera", status:"Em produção final", pct:0.9, proximo:"Fazer a leitura final da v2.14; depois acertar metáforas e pessoa gramatical, passar para 16 × 23 cm, pedir ISBN e ficha e enviar ao Ivan. Em espera até fev/2027; lançamento em nov/2027." } },
+  { n:7, d:{ proximo:"Fazer o bloco 2 dos finais de capítulo (Parte II, caps. 4 a 6), a partir da v10_bloco1. Fusão dos caps. 2 e 10 encerrada: não fundir." } },
+  { n:8, d:{ proximo:"Continuar os finais dos capítulos pelo arco emocional aprovado em nov/2026, a partir do manuscrito_v2_arco." } }
+];
+let prjLv2Aplicando = false;
+async function prjAplicarLivros2(){
+  const feitos = (evoCfg && evoCfg.patches) || [];
+  if (prjLv2Aplicando || !evoCfg || !dadosOk || !feitos.includes(PRJ_LIV_ID) || feitos.includes(PRJ_LV2_ID)) return;
+  prjLv2Aplicando = true;
+  const naoAchados = [];
+  try {
+    for (const r of PRJ_LV2) {
+      const cards = dados.filter(p => livroDe(p) === r.n);
+      const p = cards.find(c => sitDe(c) !== "encerrada") || cards[0];
+      if (!p) { naoAchados.push(r.n); continue; }
+      await setDoc(doc(db,"projetos",p.id), { ...r.d, atualizado_em: serverTimestamp() }, { merge:true });
+    }
+    await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_LV2_ID] }, { merge:true });
+    console.log("[Projetos] acerto dos livros aplicado; não achados:", naoAchados);
+  } catch(e){ prjLv2Aplicando = false; console.error("[Projetos] acerto dos livros falhou:", e); }
+}
 function assinarEvo(){
   if (evoUnsub) return;
   evoUnsub = onSnapshot(evoCol, snap => {
@@ -2140,6 +2167,7 @@ function assinarEvo(){
     prjAplicarInclusao();
     prjAplicarClassificacao();
     prjAplicarLivros();
+    prjAplicarLivros2();
   }, err => evoAviso("Erro ao ler a evolução ("+err.code+"). Confira as regras do Firestore para a coleção evolucao_app."));
 }
 
@@ -2240,6 +2268,7 @@ function assinar(){
     prjAplicarInclusao();
     prjAplicarClassificacao();
     prjAplicarLivros();
+    prjAplicarLivros2();
   }, err => { $("prj-err").textContent = "Erro ao ler dados: " + err.code; });
 }
 
