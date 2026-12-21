@@ -1232,7 +1232,7 @@ body { background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;
 </style>
 <div class="section" id="ol-section" style="display:none;">
   <div class="section-title"><i class="ti ti-books"></i> Ordem dos Livros · privado</div>
-  <p class="ol-lead">A ordem de leitura dos 18 livros do ecossistema. Toque num ramo para ver os livros dele; o número em cada livro é a posição de leitura, e a cor mostra a fase em que ele está.</p>
+  <p class="ol-lead">A ordem de leitura dos 22 livros do ecossistema. Toque num ramo para ver os livros dele; o número em cada livro é a posição de leitura, e a cor mostra a fase em que ele está.</p>
   <div class="ol-wrap">
     <button class="ol-back" id="ol-back" aria-label="Voltar ao mapa"><i class="ti ti-chevron-left"></i></button>
     <span class="ol-trail" id="ol-trail"></span>
@@ -1240,8 +1240,8 @@ body { background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;
     <div class="ol-leg" id="ol-leg"></div>
   </div>
   <div class="ol-cards" id="ol-cards"></div>
-  <p class="ol-nota"><strong style="color:var(--cream);font-weight:500;">Sem posição de leitura, por enquanto:</strong> Livro 20 · Mapeamento de Processos da Consciência — Método AVR-S (semente v0.3) · Livro 21 · A Sensação de Não Progredir (semente v0.1). O número é o do catálogo; a posição de leitura será decidida quando os livros existirem.</p>
-  <p class="ol-nota">Catálogo 20 e 21 registrados em 08/12/2026, sem posição de leitura. Ordem e fases atualizadas em 18/11/2026 (entrada de Como Somos Moldados na posição 13; Trilogia do Conhecimento renomeada para Série do Conhecimento), a partir do registro dos estados de 10/11. Para mudar, peça ao Claude a nova versão deste arquivo.</p>
+  <p class="ol-nota"><strong style="color:var(--cream);font-weight:500;">Catálogo × leitura:</strong> o número de catálogo é o da pasta e nunca muda; a posição de leitura pode mudar. As pastas 12 (CECA, o app) e 23 (Palestras e cursos) não são livros. Crônicas — Um Outro Estágio ainda não tem pasta e receberá o catálogo 24.</p>
+  <p class="ol-nota">Ordem atualizada em 21/12/2026: entram na leitura A Sensação de Não Progredir e o Que Ela Esconde (12º, catálogo 21), Mapeamento de Processos da Consciência (13º, catálogo 20), Felicidade e Dinheiro (16º, catálogo 22) e Crônicas — Um Outro Estágio (21º); a partir do 12º, as posições dos demais avançam. Fases a partir do registro de 18/11/2026. Para mudar, peça ao Claude a nova versão deste arquivo.</p>
 </div>
 <script>
 (function(){
@@ -1258,17 +1258,21 @@ body { background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;
       [8,['A Teoria','do Espelho'],'O eu','r'],
       [9,['A Prisão','Sem Muros'],'O instante','s'],
       [10,['A Economia','da Atenção'],'A atenção','s'],
-      [11,['Teoria','dos Jogos'],'A interação','r']]},
+      [11,['Teoria','dos Jogos'],'A interação','r'],
+      [12,['A Sensação de','Não Progredir'],'O progresso','s','A Sensação de Não Progredir e o Que Ela Esconde'],
+      [13,['Mapeamento','de Processos','da Consciência'],'O processo','s','Mapeamento de Processos da Consciência — Método AVR-S']]},
     {nome:['Ponte'],ponte:true,livros:[
-      [12,['Jesus, o Primeiro','Influencer'],'Ponte','c']]},
+      [14,['Jesus, o Primeiro','Influencer'],'Ponte','c']]},
     {nome:['Série do','Conhecimento'],livros:[
-      [13,['Como Somos','Moldados'],'Formar','e'],
-      [14,['A Multidão','Dentro de Você'],'Perceber','c'],
-      [15,['O Peso da','Liderança no','Resultado Coletivo'],'Compreender','s'],
-      [16,['Por Dentro','do Sistema'],'Transformar','e']]},
+      [15,['Como Somos','Moldados'],'Formar','e'],
+      [16,['Felicidade','e Dinheiro'],'Formar · o dinheiro','s'],
+      [17,['A Multidão','Dentro de Você'],'Perceber','c'],
+      [18,['O Peso da','Liderança no','Resultado Coletivo'],'Compreender','s'],
+      [19,['Por Dentro','do Sistema'],'Transformar','e']]},
     {nome:['Fechamento'],livros:[
-      [17,['Teoria da','Consciência','Aplicada'],'Fechamento teórico','f'],
-      [18,['A Biografia'],'A coroa','s']]}
+      [20,['Teoria da','Consciência','Aplicada'],'Fechamento teórico','f'],
+      [21,['Crônicas —','Um Outro','Estágio'],'A continuação','s','Crônicas de um Campeão — Um Outro Estágio'],
+      [22,['A Biografia'],'A coroa','s']]}
   ]};
   var FASES={g:['Pronto para a gráfica','#d4b87a'],c:['Manuscrito concluído','#9bb88a'],r:['Em revisão','#d08b5b'],e:['Em escrita','#7f9fc4'],s:['Semente','#8a837c'],f:['Documento de Fundação','#d4b87a']};
   document.getElementById('ol-leg').innerHTML=Object.keys(FASES).map(function(k){return '<span><i class="'+(k==='f'?'f':'')+'" style="'+(k==='f'?'':'background:'+FASES[k][1])+'"></i>'+FASES[k][0]+'</span>';}).join('');
@@ -1314,11 +1318,11 @@ body { background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;
       });
       no({x:cx,y:cy,r:58,linhas:DADOS.centro,selo:DADOS.ramos.reduce(function(s,r){return s+r.livros.length;},0),centro:true});
     }else{
-      var r=DADOS.ramos[i],n=r.livros.length;
+      var r=DADOS.ramos[i],n=r.livros.length,rl=n>7?58:66;
       r.livros.forEach(function(l,k){
         var a=(-90+k*360/n)*Math.PI/180,x=cx+190*Math.cos(a),y=cy+190*Math.sin(a);
-        ligar(cx,cy,60,x,y,66,r.ponte);
-        no({x:x,y:y,r:66,linhas:l[1],sub:l[2],selo:l[0],ponte:r.ponte,livro:true,fase:l[3],rotulo:l[1].join(' ')+': '+FASES[l[3]][0]});
+        ligar(cx,cy,60,x,y,rl,r.ponte);
+        no({x:x,y:y,r:rl,linhas:l[1],sub:l[2],selo:l[0],ponte:r.ponte,livro:true,fase:l[3],rotulo:(l[4]||l[1].join(' '))+': '+FASES[l[3]][0]});
       });
       no({x:cx,y:cy,r:60,linhas:r.nome,selo:n,centro:true});
     }
@@ -1336,7 +1340,7 @@ body { background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;
       +'<i class="ti ti-chevron-down"></i></button>'
       +'<ul class="ol-card-b" id="ol-cb'+k+'">'+ls.map(function(l){
         return '<li class="ol-card-li"><span class="ol-card-n">'+l[0]+'</span>'
-          +'<span class="ol-card-t">'+l[1].join(' ')+'<small>'+l[2]+'</small></span>'
+          +'<span class="ol-card-t">'+(l[4]||l[1].join(' '))+'<small>'+l[2]+'</small></span>'
           +'<span class="ol-card-f">'+pt(l[3])+FASES[l[3]][0]+'</span></li>';
       }).join('')+'</ul></div>';
   }).join('');
