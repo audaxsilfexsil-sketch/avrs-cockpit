@@ -2025,6 +2025,67 @@ async function prjAplicarInclusao(){
     await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_INC_ID] }, { merge:true });
   } catch(e){ prjIncAplicando = false; console.error("[Projetos] inclusão de 11/12 falhou:", e); }
 }
+/* Classificação única de 21/12/2026 (aprovada pelo André). Situação, nomes e próximos passos das frentes, um card ativo por frente.
+   Roda uma vez, logado, depois da inclusão de 11/12. Acha cada card pelo id (quando conhecido) ou pelo nome exato; o que não achar, não mexe. */
+const PRJ_CLS_ID = "2026-12-21-cls";
+const PRJ_CLS = [
+  // Ativas (5): App, Como Somos Moldados, Por Dentro do Sistema, Livro 21, Lançamento da Tetralogia
+  { nome:"Jornada da Reconstrução", d:{situacao:"ativa"} },
+  { nome:"Lançamento da Tetralogia", d:{situacao:"ativa"} },
+  { nome:"Como Somos Moldados (Livro 19)", d:{situacao:"ativa", proximo:"Ampliar os caps. 7 e 8 juntos, completar o cap. 1, depois o cap. 12 (ver Livro_19_Onde_Paramos, na pasta 19). Mestre: Livro_19_Manuscrito_v0.5."} },
+  { nome:"Por Dentro do Sistema", d:{situacao:"ativa", proximo:"Retomar a partir dos caps. 1 a 3 (Livro_Consolidado_Capitulos_1_a_3) e definir o capítulo da caixa da reportagem (CNN, 20/12)."} },
+  { nome:"A Sensação de Não Progredir", alt:["A Sensação de Não Progredir (Livro 21)"], d:{situacao:"ativa", projeto:"A Sensação de Não Progredir e o Que Ela Esconde (Livro 21)", proximo:"Ler a semente v0.1 (com a ponte da Equação do Tempo). Título e subtítulo definidos em 21/12: subtítulo “Como É Difícil Crescer e Mudar de Nível”."} },
+  // Em espera
+  { nome:"Como os Sonhos Morrem e Como Ressuscitá-los", d:{situacao:"espera"} },
+  { nome:"Divulgação e venda dos livros", d:{situacao:"espera", proximo:"Segue junto com o Lançamento da Tetralogia (mar/2027): definir a estratégia de divulgação partindo da venda sem livrarias."} },
+  { nome:"Cockpit do Projeto", d:{situacao:"espera"} },
+  { nome:"O Peso da Liderança", d:{situacao:"espera", proximo:"Semente v0.4 pronta (14/12). Manuscrito não iniciado. Próximo: decidir o capítulo-piloto (Introdução + cap. 4)."} },
+  { id:"2026-12-11-f01", d:{situacao:"espera", projeto:"Felicidade e Dinheiro (Livro 22)"} },
+  { nome:"A Escolha da Resposta", d:{situacao:"espera"} },
+  { nome:"A Teoria do Espelho", d:{situacao:"espera"} },
+  { nome:"Editora AVR-S", d:{situacao:"espera"} },
+  { id:"2026-12-11-f04", d:{situacao:"espera"} },
+  { id:"2026-12-11-f05", d:{situacao:"espera"} },
+  { id:"2026-12-11-f07", d:{situacao:"espera"} },
+  { nome:"App dos Espelhos + lançador Ecossistema", d:{situacao:"espera"} },
+  { nome:"A Noite do Amanhecer", d:{situacao:"espera"} },
+  { nome:"Mapa do Dia", d:{situacao:"espera"} },
+  { nome:"Cadastro com verificação de e-mail (F-15)", d:{situacao:"espera"} },
+  { nome:"AVR-S Profissional (IA com método)", d:{situacao:"espera"} },
+  { nome:"Identidade + Registro Público", d:{situacao:"espera"} },
+  { nome:"Documento-Mestre para o Alex", d:{situacao:"espera"} },
+  { nome:"Formação AVR-S — Consciência Aplicada", d:{situacao:"espera"} },
+  { nome:"Jornada da Transformação", d:{situacao:"espera", projeto:"Curso Sem Rascunho (ex-Jornada da Transformação)"} },
+  { nome:"INPI — marca AVR-S", d:{situacao:"espera"} },
+  { nome:"Instagram @metodo.avrs", d:{situacao:"espera"} },
+  { nome:"Apresentação pública para redes", d:{situacao:"espera"} },
+  // Encerradas: repetidos, card coletivo antigo e trabalho do escritório
+  { id:"2026-12-11-f02", d:{situacao:"encerrada", proximo:"Encerrado em 21/12: repetia o card do Livro 21."} },
+  { id:"2026-12-11-f03", d:{situacao:"encerrada", proximo:"Encerrado em 21/12: repetia o card do Livro 20."} },
+  { id:"2026-12-11-f06", d:{situacao:"encerrada", proximo:"Encerrado em 21/12: repetia o card Divulgação e venda dos livros."} },
+  { nome:"Livros 8 a 11", d:{situacao:"encerrada", proximo:"Encerrado em 21/12: os livros 8 a 11 já têm número na Ordem dos Livros."} },
+  { nome:"Clientes externos", d:{situacao:"encerrada", proximo:"Encerrado em 21/12: o trabalho do escritório fica na lista Escritório do mapa pessoal."} }
+];
+let prjClsAplicando = false;
+async function prjAplicarClassificacao(){
+  const feitos = (evoCfg && evoCfg.patches) || [];
+  if (prjClsAplicando || !evoCfg || !dadosOk || !feitos.includes(PRJ_INC_ID) || feitos.includes(PRJ_CLS_ID)) return;
+  prjClsAplicando = true;
+  const reservados = new Set(PRJ_CLS.filter(r=>r.id).map(r=>r.id));
+  const limpa = s => String(s||"").trim().toLowerCase();
+  let feitosN = 0; const naoAchados = [];
+  try {
+    for (const r of PRJ_CLS) {
+      let alvo = [];
+      if (r.id) alvo = dados.filter(p => p.id === r.id);
+      else { const nomes = [r.nome, ...(r.alt||[])].map(limpa); alvo = dados.filter(p => !reservados.has(p.id) && nomes.includes(limpa(p.projeto))); }
+      if (!alvo.length) { naoAchados.push(r.nome || r.id); continue; }
+      for (const p of alvo) { await setDoc(doc(db,"projetos",p.id), { ...r.d, atualizado_em: serverTimestamp() }, { merge:true }); feitosN++; }
+    }
+    await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_CLS_ID], cls_2112:{ aplicados:feitosN, nao_achados:naoAchados } }, { merge:true });
+    console.log("[Projetos] classificação de 21/12 aplicada:", feitosN, "cards; não achados:", naoAchados);
+  } catch(e){ prjClsAplicando = false; console.error("[Projetos] classificação de 21/12 falhou:", e); }
+}
 function assinarEvo(){
   if (evoUnsub) return;
   evoUnsub = onSnapshot(evoCol, snap => {
@@ -2038,6 +2099,7 @@ function assinarEvo(){
     evoAplicar0112(cfg, av);
     prjAplicarSituacao();
     prjAplicarInclusao();
+    prjAplicarClassificacao();
   }, err => evoAviso("Erro ao ler a evolução ("+err.code+"). Confira as regras do Firestore para a coleção evolucao_app."));
 }
 
@@ -2136,6 +2198,7 @@ function assinar(){
     if (window.mmProjetos) window.mmProjetos(dados);
     prjAplicarSituacao();
     prjAplicarInclusao();
+    prjAplicarClassificacao();
   }, err => { $("prj-err").textContent = "Erro ao ler dados: " + err.code; });
 }
 
