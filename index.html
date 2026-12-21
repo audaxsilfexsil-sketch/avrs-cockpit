@@ -680,7 +680,7 @@ body { background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;
         <div style="padding:20px 24px;display:flex;flex-direction:column;justify-content:center;gap:14px;">
           <div style="font-size:15px;font-weight:600;color:var(--gold);font-family:'Cormorant Garamond',serif;line-height:1.4;">Alguns sonhos não morrem. Apenas esperam o momento certo para voltar a respirar.</div>
           <div style="font-size:12px;color:var(--cream);line-height:1.7;">Um livro sobre perdas, recomeços, coragem e legado.</div>
-          <div style="font-size:12px;color:var(--text2);line-height:1.7;"><strong style="color:var(--cream);font-weight:500;">Texto fechado em 27/11/2026 (v10, 357 páginas):</strong> revisão linha a linha, 8 tabelas restauradas, figura do Posfácio e páginas iniciais. <strong style="color:var(--cream);font-weight:500;">Falta:</strong> ISBN e ficha catalográfica, diagramação com o Ivan.</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.7;"><strong style="color:var(--cream);font-weight:500;">Texto fechado em 27/11/2026; Word v15 em 16 × 23 cm, ajustado em 21/12:</strong> Fechamentos das Partes I e II e Posfácio em página nova, títulos à esquerda. <strong style="color:var(--cream);font-weight:500;">Falta:</strong> leitura final, ISBN e ficha catalográfica, diagramação com o Ivan.</div>
           <div style="font-size:12px;color:var(--text3);line-height:1.7;">Contracapa em preparação. Lançamento 40 dias depois dos três primeiros livros.</div>
         </div>
       </div>
@@ -1245,7 +1245,7 @@ body { background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;
   </div>
   <div class="ol-cards" id="ol-cards"></div>
   <p class="ol-nota"><strong style="color:var(--cream);font-weight:500;">Catálogo × leitura:</strong> o número de catálogo é o da pasta e nunca muda; a posição de leitura pode mudar. As pastas 12 (CECA, o app) e 23 (Palestras e cursos) não são livros. Crônicas — Um Outro Estágio ainda não tem pasta e receberá o catálogo 24.</p>
-  <p class="ol-nota">Ordem atualizada em 21/12/2026: entram na leitura A Sensação de Não Progredir e o Que Ela Esconde (12º, catálogo 21), Mapeamento de Processos da Consciência (13º, catálogo 20), Felicidade e Dinheiro (16º, catálogo 22) e Crônicas — Um Outro Estágio (21º); a partir do 12º, as posições dos demais avançam. Fases a partir do registro de 18/11/2026. Para mudar, peça ao Claude a nova versão deste arquivo.</p>
+  <p class="ol-nota">Ordem atualizada em 21/12/2026: entram na leitura A Sensação de Não Progredir e o Que Ela Esconde (12º, catálogo 21), Mapeamento de Processos da Consciência (13º, catálogo 20), Felicidade e Dinheiro (16º, catálogo 22) e Crônicas — Um Outro Estágio (21º); a partir do 12º, as posições dos demais avançam. Fases a partir do registro de 18/11/2026. Em 21/12 foram trabalhados Crônicas (6ª rodada de acertos), Como os Sonhos Morrem (v15), Vol. 2 (v2.11) e Jesus (v2.4), sem mudança de fase. Para mudar, peça ao Claude a nova versão deste arquivo.</p>
 </div>
 <script>
 (function(){
@@ -2086,6 +2086,45 @@ async function prjAplicarClassificacao(){
     console.log("[Projetos] classificação de 21/12 aplicada:", feitosN, "cards; não achados:", naoAchados);
   } catch(e){ prjClsAplicando = false; console.error("[Projetos] classificação de 21/12 falhou:", e); }
 }
+/* Livros trabalhados em 21/12/2026 (aprovado pelo André): próximo passo de 4 livros.
+   Roda uma vez, logado, depois da classificação de 21/12. Acha o card pelo número do livro (o mesmo critério da lista Livros).
+   Card em aberto: muda só o próximo passo. Só há card encerrado: ele volta como "Em espera". Não há card: cria um, "Em espera". */
+const PRJ_LIV_ID = "2026-12-21-livros";
+const PRJ_LIV = [
+  { n:1, nome:"Crônicas de um Campeão (Livro 1)", descricao:"Livro 1 da Tetralogia. Miolo diagramado pelo Ivan, 342 páginas.", status:"Em produção final", pct:0.95, prioridade:"Alta",
+    proximo:"Ler a folha de acertos da 6ª rodada (21/12, só diagramação) e enviar ao Ivan; depois conferir o novo PDF e mandar para a gráfica." },
+  { n:4, nome:"Como os Sonhos Morrem e Como Ressuscitá-los (Livro 4)", descricao:"Livro 4 da Tetralogia. Word v15 em 16 × 23 cm.", status:"Em produção final", pct:0.85, prioridade:"Alta",
+    proximo:"Fazer a leitura final da v15 (ajustada em 21/12), pedir ISBN e ficha e enviar ao Ivan. O Word certo é o da pasta LIVRO (4)." },
+  { n:5, nome:"A Vida Sem Rascunho — Vol. 2 (Livro 5)", descricao:"Manual prático do AVR-S. Word v2.11 em 16 × 23 cm.", status:"Em produção final", pct:0.8, prioridade:"Média",
+    proximo:"Fazer a leitura da v2.11 (formatada em 21/12), pedir ISBN e ficha (Edição do Autor) e enviar ao Ivan. Em espera até fev/2027." },
+  { n:14, nome:"Jesus, o Primeiro Influencer (Livro 14)", descricao:"Edição especial de fim de ano, lançamento no Natal de 2027. Word v2.4 em 16 × 23 cm.", status:"Em produção final", pct:0.8, prioridade:"Média",
+    proximo:"Fazer a leitura final da v2.4 (formatada em 21/12), pedir ISBN e ficha (Editora AVR-S) e enviar ao Ivan. Em espera até fev/2027." }
+];
+let prjLivAplicando = false;
+async function prjAplicarLivros(){
+  const feitos = (evoCfg && evoCfg.patches) || [];
+  if (prjLivAplicando || !evoCfg || !dadosOk || !feitos.includes(PRJ_CLS_ID) || feitos.includes(PRJ_LIV_ID)) return;
+  prjLivAplicando = true;
+  const resumo = [];
+  try {
+    for (const r of PRJ_LIV) {
+      const cards = dados.filter(p => livroDe(p) === r.n);
+      const aberto = cards.find(p => sitDe(p) !== "encerrada");
+      if (aberto) {
+        await setDoc(doc(db,"projetos",aberto.id), { proximo:r.proximo, atualizado_em: serverTimestamp() }, { merge:true });
+        resumo.push(r.n+": atualizado");
+      } else if (cards.length) {
+        await setDoc(doc(db,"projetos",cards[0].id), { proximo:r.proximo, situacao:"espera", atualizado_em: serverTimestamp() }, { merge:true });
+        resumo.push(r.n+": reaberto");
+      } else {
+        await setDoc(doc(db,"projetos","liv-"+String(r.n).padStart(2,"0")), { pilar:"Livros / Editorial", projeto:r.nome, livro:r.n, descricao:r.descricao, status:r.status, pct:r.pct, prioridade:r.prioridade, proximo:r.proximo, ref:"", situacao:"espera", atualizado_em: serverTimestamp() }, { merge:true });
+        resumo.push(r.n+": criado");
+      }
+    }
+    await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_LIV_ID], livros_2112:resumo }, { merge:true });
+    console.log("[Projetos] livros de 21/12:", resumo.join("; "));
+  } catch(e){ prjLivAplicando = false; console.error("[Projetos] livros de 21/12 falhou:", e); }
+}
 function assinarEvo(){
   if (evoUnsub) return;
   evoUnsub = onSnapshot(evoCol, snap => {
@@ -2100,6 +2139,7 @@ function assinarEvo(){
     prjAplicarSituacao();
     prjAplicarInclusao();
     prjAplicarClassificacao();
+    prjAplicarLivros();
   }, err => evoAviso("Erro ao ler a evolução ("+err.code+"). Confira as regras do Firestore para a coleção evolucao_app."));
 }
 
@@ -2199,6 +2239,7 @@ function assinar(){
     prjAplicarSituacao();
     prjAplicarInclusao();
     prjAplicarClassificacao();
+    prjAplicarLivros();
   }, err => { $("prj-err").textContent = "Erro ao ler dados: " + err.code; });
 }
 
