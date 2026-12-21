@@ -1245,7 +1245,7 @@ body { background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;
   </div>
   <div class="ol-cards" id="ol-cards"></div>
   <p class="ol-nota"><strong style="color:var(--cream);font-weight:500;">Catálogo × leitura:</strong> o número de catálogo é o da pasta e nunca muda; a posição de leitura pode mudar. As pastas 12 (CECA, o app) e 23 (Palestras e cursos) não são livros. Crônicas — Um Outro Estágio ainda não tem pasta e receberá o catálogo 24.</p>
-  <p class="ol-nota">Ordem atualizada em 21/12/2026: entram na leitura A Sensação de Não Progredir e o Que Ela Esconde (12º, catálogo 21), Mapeamento de Processos da Consciência (13º, catálogo 20), Felicidade e Dinheiro (16º, catálogo 22) e Crônicas — Um Outro Estágio (21º); a partir do 12º, as posições dos demais avançam. Fases a partir do registro de 18/11/2026. Em 21/12 foram trabalhados Crônicas (6ª rodada de acertos), Como os Sonhos Morrem (v15), Vol. 2 (v2.11) e Jesus (v2.4), sem mudança de fase. Para mudar, peça ao Claude a nova versão deste arquivo.</p>
+  <p class="ol-nota">Ordem atualizada em 21/12/2026: entram na leitura A Sensação de Não Progredir e o Que Ela Esconde (12º, catálogo 21), Mapeamento de Processos da Consciência (13º, catálogo 20), Felicidade e Dinheiro (16º, catálogo 22) e Crônicas — Um Outro Estágio (21º); a partir do 12º, as posições dos demais avançam. Fases a partir do registro de 18/11/2026. Em 21/12 foram trabalhados Crônicas (6ª rodada de acertos), Como os Sonhos Morrem (v15), Vol. 2 (v2.11), CCR (v2.15) e Jesus (v2.4), sem mudança de fase. Para mudar, peça ao Claude a nova versão deste arquivo.</p>
 </div>
 <script>
 (function(){
@@ -2152,6 +2152,21 @@ async function prjAplicarLivros2(){
     console.log("[Projetos] acerto dos livros aplicado; não achados:", naoAchados);
   } catch(e){ prjLv2Aplicando = false; console.error("[Projetos] acerto dos livros falhou:", e); }
 }
+/* Card do CCR (livro 6) depois da formatação de 21/12/2026 (aprovado pelo André). Roda uma vez, logado, depois de "2026-12-21-livros2".
+   Muda só o próximo passo; não cria card. */
+const PRJ_CCR_ID = "2026-12-21-ccr";
+let prjCcrAplicando = false;
+async function prjAplicarCcr(){
+  const feitos = (evoCfg && evoCfg.patches) || [];
+  if (prjCcrAplicando || !evoCfg || !dadosOk || !feitos.includes(PRJ_LV2_ID) || feitos.includes(PRJ_CCR_ID)) return;
+  prjCcrAplicando = true;
+  try {
+    const cards = dados.filter(p => livroDe(p) === 6);
+    const p = cards.find(c => sitDe(c) !== "encerrada") || cards[0];
+    if (p) await setDoc(doc(db,"projetos",p.id), { proximo:"Fazer a leitura final da v2.15 (formatada em 21/12, 16 × 23 cm, 196 páginas); depois acertar metáforas e pessoa gramatical, pedir ISBN e ficha (Editora AVR-S) e enviar ao Ivan. Em espera até fev/2027; lançamento em nov/2027.", atualizado_em: serverTimestamp() }, { merge:true });
+    await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_CCR_ID] }, { merge:true });
+  } catch(e){ prjCcrAplicando = false; console.error("[Projetos] card do CCR falhou:", e); }
+}
 function assinarEvo(){
   if (evoUnsub) return;
   evoUnsub = onSnapshot(evoCol, snap => {
@@ -2168,6 +2183,7 @@ function assinarEvo(){
     prjAplicarClassificacao();
     prjAplicarLivros();
     prjAplicarLivros2();
+    prjAplicarCcr();
   }, err => evoAviso("Erro ao ler a evolução ("+err.code+"). Confira as regras do Firestore para a coleção evolucao_app."));
 }
 
@@ -2269,6 +2285,7 @@ function assinar(){
     prjAplicarClassificacao();
     prjAplicarLivros();
     prjAplicarLivros2();
+    prjAplicarCcr();
   }, err => { $("prj-err").textContent = "Erro ao ler dados: " + err.code; });
 }
 
