@@ -1111,6 +1111,10 @@ body { background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;
     .prj-kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:10px 12px;}
     .prj-kpi .n{font-size:20px;font-weight:600;color:var(--gold);font-family:'Cormorant Garamond',serif;}
     .prj-kpi .l{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+    .prj-sec-h{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--cream);margin:22px 0 4px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--border);padding-bottom:6px;}
+    .prj-sec-h small{font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text3);}
+    .prj-sec-nota{font-size:12px;color:var(--text3);margin:4px 0 8px;line-height:1.5;}
+    .prj-num{display:inline-block;min-width:22px;padding:0 6px;margin-right:6px;border-radius:10px;font-size:11px;color:var(--gold);border:1px solid var(--border2);text-align:center;}
     .prj-pilar-h{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin:16px 0 8px;display:flex;justify-content:space-between;}
     .prj-row{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:11px 13px;margin-bottom:7px;cursor:pointer;transition:all .15s;}
     .prj-row:hover{border-color:var(--border2);transform:translateY(-1px);}
@@ -2221,6 +2225,31 @@ const sitDe = p => (p.situacao && SIT[p.situacao]) ? p.situacao : "";
 const doMes = p => p.mes && p.mes_em && p.mes_em.slice(0,7) === hoje().slice(0,7);
 let filtro = "todas";
 try { filtro = localStorage.getItem("prj-filtro") || "todas"; } catch(e){}
+// ---- Livros × Projetos (21/12/2026) ----
+// Um card é de livro quando: tem o campo "livro" (nº de catálogo), ou o nome traz "(Livro N)",
+// ou o nome traz o título de um livro do catálogo. Cards de app, divulgação, lançamento e venda ficam em Projetos.
+const CATALOGO = [
+  [24,/outro est[aá]gio/,"Crônicas — Um Outro Estágio"],[5,/vida sem rascunho.*(vol|volume|vers[aã]o ?2)/,"A Vida Sem Rascunho — Vol. 2"],
+  [1,/cr[oô]nicas de um campe[aã]o/,"Crônicas de um Campeão"],[2,/mente [eé] a causa/,"A Mente É a Causa, A Vida É o Efeito"],
+  [3,/vida sem rascunho/,"A Vida Sem Rascunho"],[4,/sonhos morrem/,"Como os Sonhos Morrem e Como Ressuscitá-los"],
+  [6,/campo de consci[eê]ncia relacional|\bccr\b/,"O Campo de Consciência Relacional"],[7,/escolha da resposta/,"A Escolha da Resposta"],
+  [8,/teoria do espelho/,"A Teoria do Espelho"],[9,/pris[aã]o sem muros/,"A Prisão Sem Muros"],[10,/economia da aten[cç][aã]o/,"A Economia da Atenção"],
+  [11,/biografia/,"A Biografia"],[13,/teoria da consci[eê]ncia aplicada|\btca\b/,"Teoria da Consciência Aplicada"],
+  [14,/jesus/,"Jesus, o Primeiro Influencer"],[15,/peso da lideran[cç]a/,"O Peso da Liderança"],[16,/multid[aã]o dentro de voc[eê]|efeito manada/,"A Multidão Dentro de Você"],
+  [17,/por dentro do sistema/,"Por Dentro do Sistema"],[18,/teoria dos jogos/,"Teoria dos Jogos"],[19,/como somos moldados/,"Como Somos Moldados"],
+  [20,/mapeamento de processos/,"Mapeamento de Processos da Consciência"],[21,/sensa[cç][aã]o de n[aã]o progredir/,"A Sensação de Não Progredir e o Que Ela Esconde"],
+  [22,/felicidade (e|ao|a) dinheiro|felicidade ao dinh/,"Felicidade e Dinheiro"]
+];
+const NAO_LIVRO = /divulga|venda|lan[cç]amento|caneca|marketing|\bapp\b|piloto|palestra|curso|workshop/i;
+function livroDe(p){
+  if (p.livro) return +p.livro;
+  const nome = String(p.projeto||"");
+  const m = nome.match(/\(livro (\d+)\)/i); if (m) return +m[1];
+  if (/^app/i.test(String(p.pilar||"")) || NAO_LIVRO.test(nome)) return 0;
+  const n = nome.toLowerCase();
+  if (/tetralogia/.test(n)) return 0.5;
+  const c = CATALOGO.find(c => c[1].test(n)); return c ? c[0] : 0;
+}
 function render(){
   const ativas = dados.filter(p=>sitDe(p)==="ativa").length;
   const espera = dados.filter(p=>sitDe(p)==="espera").length;
@@ -2239,17 +2268,11 @@ function render(){
   }));
 
   const lista = filtro==="todas" ? dados : dados.filter(p=>sitDe(p)===filtro);
-  const pilares = [...new Set(lista.map(p=>p.pilar))];
-  let out = "";
-  pilares.forEach(pil => {
-    const itens = lista.filter(p=>p.pilar===pil);
-    const mp = Math.round(itens.reduce((s,p)=>s+(+p.pct||0),0)/itens.length*100);
-    out += '<div class="prj-pilar-h"><span>'+esc(pil)+'</span><span>'+mp+'%</span></div>';
-    itens.forEach(p => {
+  const card = p => {
       const cor = CORES[p.status] || {c:"#b8b0a4",b:"var(--border2)",bg:"transparent"};
-      const sit = sitDe(p);
-      out += '<div class="prj-row" data-id="'+esc(p.id)+'">'
-        + '<div class="top"><span class="nome">'+esc(p.projeto)+'</span><span class="tags">'
+      const sit = sitDe(p); const nl = livroDe(p);
+      return '<div class="prj-row" data-id="'+esc(p.id)+'">'
+        + '<div class="top"><span class="nome">'+(nl>=1?'<span class="prj-num">'+nl+'</span>':'')+esc(nl>=1?String(p.projeto).replace(/\s*\(livro \d+\)\s*/i,' ').trim():p.projeto)+'</span><span class="tags">'
         + '<span class="prj-sit'+(sit==="ativa"?' ativa':'')+'">'+esc(SIT[sit])+'</span>'
         + '<span class="prj-badge" style="color:'+cor.c+';border-color:'+cor.b+';background:'+cor.bg+'">'+esc(p.status)+'</span></span></div>'
         + '<div class="prj-track"><div class="prj-fill" style="width:'+Math.round((+p.pct||0)*100)+'%"></div></div>'
@@ -2257,8 +2280,28 @@ function render(){
         + (p.mes && MES[p.mes] ? '<div class="prj-mes">Último mês: <b class="'+esc(p.mes)+'">'+esc(MES[p.mes])+'</b>'+(p.mes_em?' · revisado em '+esc(dataBRc(p.mes_em)):'')+'</div>' : '')
         + (filtro==="" && sit==="" ? '<div class="prj-quick">'+[["ativa","Ativa"],["espera","Em espera"],["encerrada","Encerrada"]].map(o=>'<button type="button" class="prj-qbtn" data-q="'+o[0]+'">'+o[1]+'</button>').join("")+'</div>' : '')
         + '</div>';
+  };
+  const livros = lista.filter(p=>livroDe(p)>0).sort((a,b)=>livroDe(a)-livroDe(b) || String(a.projeto).localeCompare(String(b.projeto)));
+  const projetos = lista.filter(p=>!(livroDe(p)>0));
+  let out = "";
+  if (livros.length){
+    const comCard = new Set(dados.map(livroDe).filter(n=>n>=1));
+    if (dados.some(p=>livroDe(p)===0.5)) [1,2,3,4].forEach(n=>comCard.add(n)); // o card da Tetralogia cobre os livros 1 a 4
+    const semCard = CATALOGO.filter(c=>!comCard.has(c[0])).sort((a,b)=>a[0]-b[0]);
+    out += '<div class="prj-sec-h"><span>Livros</span><small>'+livros.length+' '+(livros.length===1?'card':'cards')+'</small></div>';
+    if (filtro==="todas" && semCard.length) out += '<div class="prj-sec-nota">Sem card no Status: '+semCard.map(c=>c[0]+' · '+esc(c[2])).join(' — ')+'.</div>';
+    livros.forEach(p => { out += card(p); });
+  }
+  if (projetos.length){
+    out += '<div class="prj-sec-h"><span>Projetos</span><small>'+projetos.length+' '+(projetos.length===1?'card':'cards')+'</small></div>';
+    const pilares = [...new Set(projetos.map(p=>p.pilar))];
+    pilares.forEach(pil => {
+      const itens = projetos.filter(p=>p.pilar===pil);
+      const mp = Math.round(itens.reduce((s,p)=>s+(+p.pct||0),0)/itens.length*100);
+      out += '<div class="prj-pilar-h"><span>'+esc(pil)+'</span><span>'+mp+'%</span></div>';
+      itens.forEach(p => { out += card(p); });
     });
-  });
+  }
   $("prj-list").innerHTML = out || '<div style="color:var(--text3);text-align:center;padding:20px;">Nenhuma frente nesta situação.</div>';
   document.querySelectorAll(".prj-row").forEach(r => r.addEventListener("click", () => abrir(r.dataset.id)));
   document.querySelectorAll(".prj-qbtn").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); classificar(b); }));
