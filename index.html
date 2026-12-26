@@ -2242,6 +2242,20 @@ async function prjAplicarSistema4(){
     await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_SIS4_ID] }, { merge:true });
   } catch(e){ prjSis4Aplicando = false; console.error("[Projetos] card de Por Dentro do Sistema (4) falhou:", e); }
 }
+/* Card do livro novo "Como Mudar um País?" (aprovado pelo André em 26/12/2026). Roda uma vez, logado, depois de "2026-12-26-sistema4".
+   Ainda sem número de catálogo: livro 0.9 põe o card em Livros, no fim da lista e sem número. Cria só se não existir. */
+const PRJ_PAIS_ID = "2026-12-26-pais";
+let prjPaisAplicando = false;
+async function prjAplicarPais(){
+  const feitos = (evoCfg && evoCfg.patches) || [];
+  if (prjPaisAplicando || !evoCfg || !dadosOk || !feitos.includes(PRJ_SIS4_ID) || feitos.includes(PRJ_PAIS_ID)) return;
+  prjPaisAplicando = true;
+  try {
+    if (!dados.some(p => p.id === "liv-pais" || /como mudar um pa[ií]s/i.test(String(p.projeto||""))))
+      await setDoc(doc(db,"projetos","liv-pais"), { pilar:"Livros / Editorial", projeto:"Como Mudar um País? — Uma abordagem AVR-S sobre transformação coletiva", livro:0.9, descricao:"Título provisório. Livro seguinte a Por Dentro do Sistema: o caminho que transforma uma pessoa também transforma um país?", status:"Planejado", pct:0, prioridade:"Média", proximo:"Fazer a semente curta (pergunta, tese e recorte em uma frase) depois de concluir Por Dentro do Sistema.", ref:"", situacao:"espera", atualizado_em: serverTimestamp() }, { merge:true });
+    await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_PAIS_ID] }, { merge:true });
+  } catch(e){ prjPaisAplicando = false; console.error("[Projetos] card de Como Mudar um País? falhou:", e); }
+}
 function assinarEvo(){
   if (evoUnsub) return;
   evoUnsub = onSnapshot(evoCol, snap => {
@@ -2264,6 +2278,7 @@ function assinarEvo(){
     prjAplicarSistema2();
     prjAplicarSistema3();
     prjAplicarSistema4();
+    prjAplicarPais();
   }, err => evoAviso("Erro ao ler a evolução ("+err.code+"). Confira as regras do Firestore para a coleção evolucao_app."));
 }
 
@@ -2371,6 +2386,7 @@ function assinar(){
     prjAplicarSistema2();
     prjAplicarSistema3();
     prjAplicarSistema4();
+    prjAplicarPais();
   }, err => { $("prj-err").textContent = "Erro ao ler dados: " + err.code; });
 }
 
@@ -2516,7 +2532,8 @@ function render(){
         + (filtro==="" && sit==="" ? '<div class="prj-quick">'+[["ativa","Ativa"],["espera","Em espera"],["encerrada","Encerrada"]].map(o=>'<button type="button" class="prj-qbtn" data-q="'+o[0]+'">'+o[1]+'</button>').join("")+'</div>' : '')
         + '</div>';
   };
-  const livros = lista.filter(p=>livroDe(p)>0).sort((a,b)=>livroDe(a)-livroDe(b) || String(a.projeto).localeCompare(String(b.projeto)));
+  const ordLivro = p => livroDe(p)===0.9 ? 999 : livroDe(p); // 0.9 = livro ainda sem número: fica no fim
+  const livros = lista.filter(p=>livroDe(p)>0).sort((a,b)=>ordLivro(a)-ordLivro(b) || String(a.projeto).localeCompare(String(b.projeto)));
   const projetos = lista.filter(p=>!(livroDe(p)>0));
   let out = "";
   if (livros.length){
