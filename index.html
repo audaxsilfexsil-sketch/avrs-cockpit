@@ -2182,6 +2182,21 @@ async function prjAplicarMultidao(){
     await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_MULT_ID] }, { merge:true });
   } catch(e){ prjMultAplicando = false; console.error("[Projetos] card da Multidão falhou:", e); }
 }
+/* Card de Por Dentro do Sistema (livro 17) depois do capítulo 12, em 26/12/2026 (aprovado pelo André). Roda uma vez, logado, depois de "2026-12-21-multidao".
+   Muda só o próximo passo; não cria card. */
+const PRJ_SIS_ID = "2026-12-26-sistema";
+let prjSisAplicando = false;
+async function prjAplicarSistema(){
+  const feitos = (evoCfg && evoCfg.patches) || [];
+  if (prjSisAplicando || !evoCfg || !dadosOk || !feitos.includes(PRJ_MULT_ID) || feitos.includes(PRJ_SIS_ID)) return;
+  prjSisAplicando = true;
+  try {
+    const cards = dados.filter(p => livroDe(p) === 17);
+    const p = cards.find(c => sitDe(c) !== "encerrada") || cards[0];
+    if (p) await setDoc(doc(db,"projetos",p.id), { proximo:"Ler o capítulo 12 (v0.2) e enviar as seções 2 e 4 ao advogado; completar conceitos-chave, questões e leituras dos caps. 1 e 2; definir o capítulo da caixa da reportagem (CNN, 20/12).", atualizado_em: serverTimestamp() }, { merge:true });
+    await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_SIS_ID] }, { merge:true });
+  } catch(e){ prjSisAplicando = false; console.error("[Projetos] card de Por Dentro do Sistema falhou:", e); }
+}
 function assinarEvo(){
   if (evoUnsub) return;
   evoUnsub = onSnapshot(evoCol, snap => {
@@ -2200,6 +2215,7 @@ function assinarEvo(){
     prjAplicarLivros2();
     prjAplicarCcr();
     prjAplicarMultidao();
+    prjAplicarSistema();
   }, err => evoAviso("Erro ao ler a evolução ("+err.code+"). Confira as regras do Firestore para a coleção evolucao_app."));
 }
 
@@ -2303,6 +2319,7 @@ function assinar(){
     prjAplicarLivros2();
     prjAplicarCcr();
     prjAplicarMultidao();
+    prjAplicarSistema();
   }, err => { $("prj-err").textContent = "Erro ao ler dados: " + err.code; });
 }
 
