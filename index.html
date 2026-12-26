@@ -2227,6 +2227,21 @@ async function prjAplicarSistema3(){
     await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_SIS3_ID] }, { merge:true });
   } catch(e){ prjSis3Aplicando = false; console.error("[Projetos] card de Por Dentro do Sistema (3) falhou:", e); }
 }
+/* Card de Por Dentro do Sistema (livro 17) com o capítulo 12 na v0.3, em 26/12/2026 (aprovado pelo André). Roda uma vez, logado, depois de "2026-12-26-sistema3".
+   Muda só o próximo passo; não cria card. */
+const PRJ_SIS4_ID = "2026-12-26-sistema4";
+let prjSis4Aplicando = false;
+async function prjAplicarSistema4(){
+  const feitos = (evoCfg && evoCfg.patches) || [];
+  if (prjSis4Aplicando || !evoCfg || !dadosOk || !feitos.includes(PRJ_SIS3_ID) || feitos.includes(PRJ_SIS4_ID)) return;
+  prjSis4Aplicando = true;
+  try {
+    const cards = dados.filter(p => livroDe(p) === 17);
+    const p = cards.find(c => sitDe(c) !== "encerrada") || cards[0];
+    if (p) await setDoc(doc(db,"projetos",p.id), { proximo:"Ler o capítulo 12 (v0.3) e enviar as seções 2 e 4 ao advogado; ver o vídeo da entrevista (caixa do cap. 3) e escolher o segundo caso, de outro lado político, para o cap. 16.", atualizado_em: serverTimestamp() }, { merge:true });
+    await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_SIS4_ID] }, { merge:true });
+  } catch(e){ prjSis4Aplicando = false; console.error("[Projetos] card de Por Dentro do Sistema (4) falhou:", e); }
+}
 function assinarEvo(){
   if (evoUnsub) return;
   evoUnsub = onSnapshot(evoCol, snap => {
@@ -2248,6 +2263,7 @@ function assinarEvo(){
     prjAplicarSistema();
     prjAplicarSistema2();
     prjAplicarSistema3();
+    prjAplicarSistema4();
   }, err => evoAviso("Erro ao ler a evolução ("+err.code+"). Confira as regras do Firestore para a coleção evolucao_app."));
 }
 
@@ -2354,6 +2370,7 @@ function assinar(){
     prjAplicarSistema();
     prjAplicarSistema2();
     prjAplicarSistema3();
+    prjAplicarSistema4();
   }, err => { $("prj-err").textContent = "Erro ao ler dados: " + err.code; });
 }
 
