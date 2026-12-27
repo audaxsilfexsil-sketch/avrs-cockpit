@@ -2517,7 +2517,12 @@ function livroDe(p){
   if (/tetralogia/.test(n)) return 0.5;
   const c = CATALOGO.find(c => c[1].test(n)); return c ? c[0] : 0;
 }
+// Cards repetidos, encerrados em 21/12/2026: não são apagados, mas só aparecem no filtro "Encerradas" (aprovado em 27/12/2026).
+// Se um deles for reaberto (outra situação), volta a aparecer em "Todas".
+const REPETIDOS = new Set(["2026-12-11-f02","2026-12-11-f03","2026-12-11-f06"]);
+const repetido = p => REPETIDOS.has(p.id) && sitDe(p)==="encerrada";
 function render(){
+  const visiveis = dados.filter(p=>!repetido(p));
   const ativas = dados.filter(p=>sitDe(p)==="ativa").length;
   const espera = dados.filter(p=>sitDe(p)==="espera").length;
   const semSit = dados.filter(p=>sitDe(p)==="").length;
@@ -2528,13 +2533,13 @@ function render(){
     kpi(ativas+" de "+LIMITE_ATIVAS,"Ativas", ativas>LIMITE_ATIVAS) + kpi(espera,"Em espera") + kpi(semSit,"A classificar")
     + kpi(avanc,"Avançaram no mês") + kpi(consu,"Só consumiram no mês", consu>0);
 
-  const opts = [["ativa","Ativas",ativas],["espera","Em espera",espera],["","A classificar",semSit],["encerrada","Encerradas",encer],["todas","Todas",dados.length]];
+  const opts = [["ativa","Ativas",ativas],["espera","Em espera",espera],["","A classificar",semSit],["encerrada","Encerradas",encer],["todas","Todas",visiveis.length]];
   $("prj-filtros").innerHTML = opts.map(o => '<button type="button" class="prj-chip'+(filtro===o[0]?' on':'')+'" data-f="'+o[0]+'" aria-pressed="'+(filtro===o[0])+'">'+o[1]+' · '+o[2]+'</button>').join("");
   document.querySelectorAll("#prj-filtros .prj-chip").forEach(c => c.addEventListener("click", () => {
     filtro = c.dataset.f; try { localStorage.setItem("prj-filtro", filtro); } catch(e){} render();
   }));
 
-  const lista = filtro==="todas" ? dados : dados.filter(p=>sitDe(p)===filtro);
+  const lista = filtro==="todas" ? visiveis : dados.filter(p=>sitDe(p)===filtro);
   const card = p => {
       const cor = CORES[p.status] || {c:"#b8b0a4",b:"var(--border2)",bg:"transparent"};
       const sit = sitDe(p); const nl = livroDe(p);
