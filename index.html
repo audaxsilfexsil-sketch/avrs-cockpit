@@ -2256,6 +2256,20 @@ async function prjAplicarPais(){
     await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_PAIS_ID] }, { merge:true });
   } catch(e){ prjPaisAplicando = false; console.error("[Projetos] card de Como Mudar um País? falhou:", e); }
 }
+/* Posição de leitura no card de Como Somos Moldados (livro 19): 13º passa a 15º (ordem de 21/12/2026). Aprovado pelo André em 27/12/2026.
+   Roda uma vez, logado, depois de "2026-12-26-pais". Troca só esse trecho da descrição; se ele não estiver lá, não muda o card. */
+const PRJ_L19P_ID = "2026-12-27-l19pos";
+let prjL19pAplicando = false;
+async function prjAplicarL19Pos(){
+  const feitos = (evoCfg && evoCfg.patches) || [];
+  if (prjL19pAplicando || !evoCfg || !dadosOk || !feitos.includes(PRJ_PAIS_ID) || feitos.includes(PRJ_L19P_ID)) return;
+  prjL19pAplicando = true;
+  try {
+    for (const p of dados.filter(x => livroDe(x) === 19 && String(x.descricao||"").includes("13º na leitura")))
+      await setDoc(doc(db,"projetos",p.id), { descricao:p.descricao.replace("13º na leitura","15º na leitura"), atualizado_em: serverTimestamp() }, { merge:true });
+    await setDoc(doc(db,"evolucao_app","config"), { patches:[...feitos, PRJ_L19P_ID] }, { merge:true });
+  } catch(e){ prjL19pAplicando = false; console.error("[Projetos] posição do Livro 19 falhou:", e); }
+}
 function assinarEvo(){
   if (evoUnsub) return;
   evoUnsub = onSnapshot(evoCol, snap => {
@@ -2279,6 +2293,7 @@ function assinarEvo(){
     prjAplicarSistema3();
     prjAplicarSistema4();
     prjAplicarPais();
+    prjAplicarL19Pos();
   }, err => evoAviso("Erro ao ler a evolução ("+err.code+"). Confira as regras do Firestore para a coleção evolucao_app."));
 }
 
@@ -2387,6 +2402,7 @@ function assinar(){
     prjAplicarSistema3();
     prjAplicarSistema4();
     prjAplicarPais();
+    prjAplicarL19Pos();
   }, err => { $("prj-err").textContent = "Erro ao ler dados: " + err.code; });
 }
 
